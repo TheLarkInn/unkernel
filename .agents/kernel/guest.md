@@ -177,8 +177,7 @@ with one floor: an image from before kwbox does not boot on a base with it
   `halt` in `/usr/local/sbin` write it before they signal busybox init),
   it stops every process in any case and ends with that reboot(2) itself,
   skipping busybox init's two 1 s pauses.
-- `/usr/lib/kw/shim` and `/usr/lib/kw/bin/{fx,claude,opencode,node,npm,npx,bun,bunx}`
-  (Shims, below).
+- `/usr/lib/kw/shim` and its links in `/usr/lib/kw/bin` (Shims, below).
 - `/usr/sbin/kw-overlay` (data-disk.md), `/etc/profile.d/kw-path.sh`
   (`/run/kw/bin`, then `~/.local/bin` first on PATH, the sbin directories
   where the distro leaves them out for users (Debian), `/usr/lib/kw/bin`
@@ -223,13 +222,14 @@ with one floor: an image from before kwbox does not boot on a base with it
   Before, only login shells had them, so a nested shell lost the prompt,
   the handler and, after `sudo -s`, PATH.
 
-## Shims (fx, claude, opencode, node, bun, uv)
+## Shims (fx, claude, copilot, opencode, node, bun, uv)
 
-The kw layer's `/usr/lib/kw/bin/fx`, `claude`, `opencode`, `node`, `npm`,
-`npx`, `bun`, `bunx`, `uv` and `uvx` link to `/usr/lib/kw/shim`, which installs the real program on
-its first call and runs it (described at its top). Every distro has them, the page and
-the CLI alike; `test/distro.test.ts` checks them on each image (no
-network). On the page it takes the glibc arm64 files the page's mirror has
+The kw layer's `/usr/lib/kw/bin/fx`, `claude`, `copilot`, `copilot-cli`,
+`opencode`, `node`, `npm`, `npx`, `bun`, `bunx`, `uv` and `uvx` link to
+`/usr/lib/kw/shim`, which installs the real program on its first call and
+runs it (described at its top). Every distro has them, the page and the
+CLI alike; `test/distro.test.ts` checks them on each image (no network).
+On the page it takes the glibc arm64 files the page's mirror has
 (claude, node, uv and the version lookups of opencode and uv) from
 `http://mirror.unkernel.dev` first, where that name resolves to a routed
 address (198.51.100.0/24: the page's own `fetch()`, web.md), and from the
@@ -261,6 +261,10 @@ upstream when the mirror fails; elsewhere from the upstreams only.
   streams into a temporary file next to the final one (no copy in /tmp),
   after a free-space check; one install at a time per tool (flock); a
   cut-off one leaves nothing.
+- `copilot` installs GitHub Copilot CLI's native npm build (musl on
+  Alpine, glibc on Debian) at `~/.local/bin/copilot`, without Node.js or
+  npm. It uses the newest release or `KW_COPILOT_VERSION` (`X.Y.Z`).
+  `copilot-cli` runs `copilot` from PATH, including a user's own install.
 - node, npm and npx install one thing: the Node.js release tarball,
   unpacked as `~/.local/share/node/vVER` with `bin/node`, `npm` and `npx`
   symlinked from `~/.local/bin` (so `npm install -g` writes into that

@@ -23,6 +23,9 @@ Things to try
                     Installed into ~/.local/bin the first time you run
                     one (claude and opencode are 250-360 MB, so they
                     need the data disk or plenty of memory).
+  copilot (or copilot-cli)
+                    Installs GitHub Copilot CLI into ~/.local/bin the
+                    first time you run it.
 @if debian
   docker run --rm -it alpine
                     Docker is installed and started the first time you
