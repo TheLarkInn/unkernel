@@ -26,8 +26,8 @@
 #                           data-stop: the runtime a distro's init calls; shrc: the kw-*.sh profile files for
 #                           interactive shells that are not login shells;
 #                           kwwasi: binfmt_misc's interpreter, a link to kwbox;
-#                           shim and bin/: fx, claude, opencode, node,
-#                           npm, npx, bun, bunx, uv, uvx on first use;
+#                           shim and bin/: fx, claude, copilot (also copilot-cli),
+#                           opencode, node, npm, npx, bun, bunx, uv, uvx on first use;
 #                           bin/wland: Wayland apps in the page, through
 #                           the relay the Debian image carries;
 #                           libvulkan_kw.so: guest Vulkan's ICD, vk/icd,

@@ -95,21 +95,28 @@ for (const name of ["alpine", "debian"]) {
 			await poweroff(vm);
 		});
 
-		test("the kw layer's shims: fx, claude, opencode, node, npm, npx, bun, bunx, uv and uvx last on PATH; without a network the first call exits 127 and installs nothing (Debian's docker shim too)", async (t) => {
+		test("the kw layer's shims are last on PATH and fail cleanly offline (Debian's docker shim too)", async (t) => {
 			const vm = await boot(t, { distro: img!.file });
-			const tools = ["fx", "claude", "opencode", "node", "npm", "npx", "bun", "bunx", "uv", "uvx"];
+			const tools = ["fx", "claude", "copilot", "copilot-cli", "opencode", "node", "npm", "npx", "bun", "bunx", "uv", "uvx"];
 			const which = `for n in ${tools.join(" ")}; do command -v $n; done`;
 			const want = tools.map((n) => `/usr/lib/kw/bin/${n}`).join("\n");
 			assert.equal(await sh(vm, which), want, "kwtty's PATH");
 			const l = await vm.exec("sh", ["-lc", which], EXEC);
 			assert.equal(l.stdout.trim(), want, `a login shell's PATH: ${l.stderr}`);
-			const r = await vm.exec("fx", ["--version"], EXEC);
-			assert.equal(r.exitCode, 127);
-			assert.match(r.stderr, /^fx: not installed yet, and installing it needs a network/);
+			for (const command of ["fx", "copilot", "copilot-cli"]) {
+				const r = await vm.exec(command, ["--version"], EXEC);
+				const tool = command === "copilot-cli" ? "copilot" : command;
+				assert.equal(r.exitCode, 127, r.stderr);
+				assert.ok(r.stderr.startsWith(`${tool}: not installed yet, and installing it needs a network`), r.stderr);
+			}
 			assert.equal(await sh(vm, "[ -e ~/.local/bin ] && echo yes || echo no"), "no");
 			// Anything else of the name wins: a program in ~/.local/bin (where an install goes).
 			await sh(vm, "mkdir -p ~/.local/bin && ln -s /bin/true ~/.local/bin/fx");
 			assert.equal(await sh(vm, "command -v fx"), `${HOME}/.local/bin/fx`);
+			await sh(vm, `printf '%s\\n' '#!/bin/sh' 'printf "<%s>\\n" "$@"' > ~/.local/bin/copilot && chmod +x ~/.local/bin/copilot`);
+			const c = await vm.exec("copilot-cli", ["--version", "two words"], EXEC);
+			assert.equal(c.exitCode, 0, c.stderr);
+			assert.equal(c.stdout.trim(), "<--version>\n<two words>");
 			if (name === "debian") {
 				// The image's docker shim, ahead of /usr/bin; offline it sets up nothing.
 				assert.equal(await sh(vm, "command -v docker"), "/usr/local/bin/docker");
